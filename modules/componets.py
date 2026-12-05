@@ -16,6 +16,15 @@ class colors:
 
     TEXT_BUTTON = "#78757B"
 
+    # Reproductor
+    BG_PLAYER = "#B31B102B"
+    BORDER_PLAYER = "#35FFFFFF"
+    ICON_IDLE = "#BDA9D9"
+    ICON_ACTIVE = "#E0D5F0"
+    ACCENT = "#A36AE8"
+    ACCENT_SHUFFLE = "#C18AFF"
+    ACCENT_FAVORITE = "#F078B5"
+
 
 class btts (ft.Container):#clase que herada prpiedadees de container, 
                           #facilita la modificacion de los atributos
@@ -93,6 +102,78 @@ class btts (ft.Container):#clase que herada prpiedadees de container,
         self._capa_hover.opacity = 1.0 if activo else 0.0
 
         self.update()
+
+
+class BotonIcono(btts):#btts en modo solo-icono: oculta el texto,
+                       #ajusta el tamaño y maneja el estado activo
+
+    def __init__(
+        self,
+        icono,
+        tooltip=None,
+        on_click=None,
+        icono_activo=None,
+        color=colors.ICON_IDLE,
+        color_activo=None,
+        fondo=None,
+        icono_px=20,
+        boton_px=38,
+    ):
+
+        super().__init__(icono, "", on_click=self._al_clic)
+
+        self.icono = icono
+        self.icono_activo = icono_activo
+        self.color = color
+        self.color_activo = color_activo or color
+
+        self._callback = on_click
+        self._activo = False
+
+        # Quita el texto para que el botón sea solo el SVG.
+        self._texto.visible = False
+        self._capa_hover.content.controls[1].visible = False
+        self.content.controls[0].spacing = 0
+        self._capa_hover.content.spacing = 0
+
+        # El Row interno ocupa todo el ancho del botón. Sin esto, el icono
+        # queda pegado a la izquierda dentro del círculo/fondo.
+        self.content.controls[0].alignment = ft.MainAxisAlignment.CENTER
+        self._capa_hover.content.alignment = ft.MainAxisAlignment.CENTER
+
+        # Tamaño del botón y de su icono.
+        self.width = boton_px
+        self.height = boton_px
+        self.padding = 0
+        self.border_radius = boton_px / 2   # círculo exacto aunque sea impar
+        self.alignment = ft.Alignment.CENTER
+        self.content.alignment = ft.Alignment.CENTER
+
+        self._imagen.width = icono_px
+        self._imagen.height = icono_px
+        self._imagen.color = color
+        self._capa_hover.content.controls[0].width = icono_px
+        self._capa_hover.content.controls[0].height = icono_px
+
+        self.bgcolor = fondo
+        self.tooltip = tooltip
+
+    def _al_clic(self, e):
+
+        # Solo alterna si se definió un icono/color para el estado activo.
+        if self.icono_activo:
+            self._activo = not self._activo
+            icono = self.icono_activo if self._activo else self.icono
+
+            self._imagen.src = icono
+            self._capa_hover.content.controls[0].src = icono
+            self._imagen.color = self.color_activo if self._activo else self.color
+
+            self.update()
+
+        if self._callback:
+            self._callback(e)
+
 
 class Taskbar(ft.Container):
 

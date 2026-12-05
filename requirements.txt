@@ -5,7 +5,7 @@ discord.py[voice]
 yt-dlp
 ttkbootstrap
 flet==1.0.5
-pystray
+pystray==0.19.5
 Pillow
 aiohttp
 cx_Freeze

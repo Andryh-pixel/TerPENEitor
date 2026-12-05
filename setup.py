@@ -25,6 +25,7 @@ build_exe_options = {
         "ftplib",
         "dotenv",
         "modules",
+        "pystray",
     ],
     "includes": ["view.comandos"],
 
@@ -52,7 +53,7 @@ if sys.platform == "win32":
 
 setup(
     name="TerPENEitor",
-    version="1.6.4",
+    version="1.7.0",
     description="Bot de Discord",
 
     options={

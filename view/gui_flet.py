@@ -1,11 +1,17 @@
+import os
 import sys
+import threading
 from pathlib import Path
 
 import flet as ft
 
 import config.bot_config as config
 from config.logger import set_gui_callback
-from modules.acrilico_win32 import activar_acrilico, reaplicar_acrilico
+from modules.acrilico_win32 import (
+    activar_acrilico,
+    reactivar_acrilico,
+)
+from modules.bandeja import Bandeja
 from modules.componets import Encabezado, Taskbar, colors
 from view.config_view import config as config_view
 from view.ftp_view import ftp
@@ -34,7 +40,51 @@ async def app(page: ft.Page):
     page.window.title_bar_hidden = True
     page.window.title_bar_buttons_hidden = True
     page.window.resizable = True
-    page.window.on_event = lambda e: reaplicar_acrilico()
+    # La X (y Alt+F4) nunca cierran la app: solo la esconden en la bandeja.
+    page.window.prevent_close = True
+
+    async def ocultar_ventana():
+        page.window.visible = False
+        page.update()
+
+    async def mostrar_ventana():
+        page.window.visible = True
+        page.window.minimized = False
+        page.update()
+        try:
+            await page.window.to_front()
+        finally:
+            # El vigilante de acrilico_win32 también detecta la reapertura,
+            # pero se fuerza aquí para no depender de un único disparador.
+            reactivar_acrilico()
+
+    async def salir_aplicacion():
+        try:
+            bandeja.detener()
+        except Exception:
+            pass
+        try:
+            config.detener_bot()
+        except Exception:
+            pass
+        # Respaldo por si Flet no termina el proceso al destruir la ventana.
+        respaldo = threading.Timer(2.0, lambda: os._exit(0))
+        respaldo.daemon = True
+        respaldo.start()
+        await page.window.destroy()
+
+    async def al_evento_ventana(e):
+        if e.type == ft.WindowEventType.CLOSE:
+            await ocultar_ventana()
+        elif e.type in (
+            ft.WindowEventType.SHOW,
+            ft.WindowEventType.RESTORE,
+            ft.WindowEventType.MAXIMIZE,
+            ft.WindowEventType.UNMAXIMIZE,
+        ):
+            reactivar_acrilico()
+
+    page.window.on_event = al_evento_ventana
 
     async def btn_min(e):
         page.window.minimized = True
@@ -45,7 +95,7 @@ async def app(page: ft.Page):
         page.update()
 
     async def btn_close(e):
-        await page.window.close()
+        await ocultar_ventana()
 
     taskbar = Taskbar()
 
@@ -74,10 +124,15 @@ async def app(page: ft.Page):
         contenido.update()
 
     async def boton_salir(e):
-        try:
-            config.detener_bot()
-        finally:
-            await page.window.close()
+        await salir_aplicacion()
+
+    bandeja = Bandeja(
+        page,
+        BASE_DIR / "smile.ico",
+        al_abrir=lambda: page.run_task(mostrar_ventana),
+        al_salir=lambda: page.run_task(salir_aplicacion),
+    )
+    bandeja.iniciar()
 
     async def boton_ftp(e):
         cambiar_vista(ftp())
