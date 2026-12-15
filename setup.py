@@ -4,7 +4,6 @@ import davey
 import nacl
 from cx_Freeze import Executable, setup
 
-# Opciones de construcción
 build_exe_options = {
     # Incluimos los paquetes necesarios para el bot
     "packages": [
@@ -12,9 +11,18 @@ build_exe_options = {
         "yt_dlp",
         "yt_dlp_ejs",
         "aiohttp",
-        "asyncio",
-        "json",
-        "os",
+        # AGREGADO (Flet 1.0.5): lanzador del cliente de escritorio de Flet.
+        # flet/app.py lo importa dentro de una función, así que cx_Freeze
+        # puede no detectarlo y el .exe fallaría al abrir la ventana.
+        "flet_desktop",
+        # AGREGADO: flet_desktop importa "rich.progress" a nivel de módulo.
+        "rich",
+        # AGREGADO: transporte MsgPack que usa Flet para hablar con el cliente.
+        "msgpack",
+        # QUITADO: es stdlib
+        # "asyncio",
+        # "json",
+        # "os",
         "nacl",
         "_cffi_backend",
         "davey",
@@ -22,10 +30,10 @@ build_exe_options = {
         "pystray",
         "PIL",
         "flet",
-        "ftplib",
+        # QUITADO: es stdlib (ftplib viene con Python).
+        # "ftplib",
         "dotenv",
         "modules",
-        "pystray",
     ],
     "includes": ["view.comandos"],
 
@@ -53,7 +61,7 @@ if sys.platform == "win32":
 
 setup(
     name="TerPENEitor",
-    version="1.7.0",
+    version="1.8.0",
     description="Bot de Discord",
 
     options={

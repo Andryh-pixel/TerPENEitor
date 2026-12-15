@@ -123,8 +123,8 @@ async def skip(interaction: discord.Interaction):
 
     vc = interaction.guild.voice_client
 
-    if vc and vc.is_playing():
-        vc.stop()
+    # -------- CAMBIO DE LÓGICA: misma función que el botón skip de la GUI --------
+    if await player.saltar_cancion_actual(vc):
         await interaction.response.send_message("Canción saltada")
     else:
         await interaction.response.send_message("No hay música")
@@ -137,7 +137,9 @@ async def stop(interaction: discord.Interaction):
     vc = interaction.guild.voice_client
 
     if vc:
-        player.cola.clear()  # Vacía la cola de reproducción
+        # CAMBIO GUI: /stop vacía cola, historial y canción actual; la
+        # playlist del GUI vuelve a quedar vacía.
+        player.limpiar_todo()
         await vc.disconnect()
         await interaction.response.send_message("Música detenida")
 
@@ -172,7 +174,13 @@ async def ytplaylist(interaction: discord.Interaction, url: str):
             return
 
         for cancion in canciones:
-            player.cola.append(cancion)
+            # CAMBIO GUI: conserva artista y duración de la playlist de YouTube.
+            player.agregar_a_cola(
+                cancion['url'],
+                cancion['title'],
+                cancion.get('artista'),
+                cancion.get('duracion'),
+            )
 
         vc = await verificar_canal_voz(interaction)
         if not vc:
@@ -222,7 +230,8 @@ async def ftp(interaction: discord.Interaction, cancion: str = None):
         # Con una sola coincidencia se reproduce directamente, sin menú
         if len(canciones) == 1:
             cancion_elegida = canciones[0]
-            player.cola.append(cancion_elegida)
+            # CAMBIO GUI: archivo FTP (solo nombre, sin artista ni duración).
+            player.agregar_a_cola(cancion_elegida['url'], cancion_elegida['title'])
 
             vc = await verificar_canal_voz(interaction)
             if not vc:
@@ -255,7 +264,8 @@ async def ftpall(interaction: discord.Interaction):
 
     # Añadimos todos los elementos encontrados a la cola global
     for cancion in canciones:
-        player.cola.append(cancion)
+        # CAMBIO GUI: archivos FTP (solo nombre, sin artista ni duración).
+        player.agregar_a_cola(cancion['url'], cancion['title'])
         
     vc = await verificar_canal_voz(interaction)
     if not vc:
@@ -291,7 +301,15 @@ async def video(interaction: discord.Interaction, url: str):
         )
 
         titulo = info.get('title', 'Sin título')
-        player.cola.append({'url': url, 'title': titulo})
+        # CAMBIO GUI: encola con artista/canal y duración del video.
+        # AGREGADO: miniatura para el carrusel de carátulas de la Home.
+        player.agregar_a_cola(
+            url,
+            titulo,
+            info.get('uploader') or info.get('channel'),
+            info.get('duration'),
+            info.get('thumbnail'),
+        )
         
         vc = await verificar_canal_voz(interaction)
         if not vc:
@@ -428,7 +446,13 @@ async def playlist_reproducir(interaction: discord.Interaction, nombre: str):
     # Usa la MISMA cola del bot: reconstruye la URL desde el video_id guardado.
     # El reproductor actual obtendrá el stream con yt-dlp en cada canción.
     for c in canciones:
-        player.cola.append({'url': f"https://www.youtube.com/watch?v={c['video_id']}", 'title': c['titulo']})
+        # CAMBIO GUI: incluye el artista guardado en SQLite.
+        # La duración no se guarda en la base de datos, así que queda vacía.
+        player.agregar_a_cola(
+            f"https://www.youtube.com/watch?v={c['video_id']}",
+            c['titulo'],
+            c.get('artista'),
+        )
 
     await interaction.response.send_message(f"Se añadieron **{len(canciones)}** canciones de **{nombre}** a la cola.")
     # Si no hay nada sonando, empieza a reproducir; si ya hay música, se encolan.
@@ -485,9 +509,11 @@ bot.tree.add_command(playlist_grupo)
 
 @bot.tree.command(name="limpiar_cola", description="Limpia la cola de TerPENEitor")
 async def limpiar_cola(interaction: discord.Interaction):
-    if not player.cola:
+    # CAMBIO GUI: también cuenta el historial y la canción actual.
+    if not player.cola and not player.historial and player.cancion_actual is None:
         await interaction.response.send_message("La cola ya está vacía.", ephemeral=True)
         return
 
-    player.cola.clear()
+    # CAMBIO GUI: deja la playlist del GUI completamente vacía.
+    player.limpiar_todo()
     await interaction.response.send_message("La cola de TerPENEitor ha sido limpiada.")

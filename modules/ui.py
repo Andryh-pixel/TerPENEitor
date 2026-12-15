@@ -33,14 +33,30 @@ class OpcionesMusica(Select):
 
         indice = int(self.values[0])
         seleccion = self.resultados[indice]
-        url = seleccion.get('url')
+        # CAMBIO GUI: con extracción completa yt-dlp devuelve url=None;
+        # se reconstruye la URL desde webpage_url o el id del video.
+        # CORREGIDO: 'url' es la URL del stream de googlevideo (caduca), así que
+        # ahora se prefiere webpage_url para guardar el enlace del vídeo.
+        url = (
+            seleccion.get('webpage_url')
+            or f"https://www.youtube.com/watch?v={seleccion.get('id')}"
+            or seleccion.get('url')  # último recurso: stream directo
+        )
         titulo = seleccion.get('title')
 
         vc = await verificar_canal_voz(interaccion)
         if not vc:
             return
             
-        player.cola.append({'url': url, 'title': titulo})
+        # CAMBIO GUI: se encola con artista y duración para la playlist.
+        # AGREGADO: también la miniatura, para el carrusel de carátulas.
+        player.agregar_a_cola(
+            url,
+            titulo,
+            seleccion.get('uploader') or seleccion.get('channel'),
+            seleccion.get('duration'),
+            seleccion.get('thumbnail'),
+        )
 
         if not await player.intentar_reproducir(vc, interaccion):
             await interaccion.followup.send(f"Agregado a la cola: **{titulo}**")
@@ -189,7 +205,8 @@ class OpcionesFTP(Select):
         cancion = self.vista.canciones[indice]
 
         # Añade la canción a la cola actual del bot (mismo sistema de reproducción).
-        player.cola.append({'url': cancion['url'], 'title': cancion['title']})
+        # CAMBIO GUI: los archivos FTP solo tienen nombre, sin artista/duración.
+        player.agregar_a_cola(cancion['url'], cancion['title'])
 
         # Conecta al canal de voz del usuario si aún no está conectado.
         vc = await verificar_canal_voz(interaccion)

@@ -6,13 +6,11 @@ from modules.componets import BotonIcono, colors
 # cambia aquí los archivos o las rutas por los iconos definitivos.
 ICONOS = {
     "aleatorio": "icons/random.svg",
-    "aleatorio_activo": "icons/exit.svg",#hacer animacion para esta parte
     "anterior": "icons/skip-back.svg",
     "play": "icons/play.svg",
     "pausa": "icons/pause.svg",
     "siguiente": "icons/skip-forward.svg",
     "favorito": "icons/favorite.svg",
-    "favorito_activo": "icons/house.svg",#tambien para este
 }
 
 
@@ -34,9 +32,11 @@ class PlayerHome(ft.Container):#barra de reproduccion completa:
             ICONOS["aleatorio"],
             "Reproducción aleatoria",
             on_aleatorio,
-            icono_activo=ICONOS["aleatorio_activo"],
-            color=colors.ICON_IDLE,
-            color_activo=colors.ACCENT_SHUFFLE,
+            icono_activo=ICONOS["aleatorio"],
+            # Estado normal: lila claro. Cambia a colors.TEXT_LIGHT si lo quieres más claro.
+            color=colors.ICON_ACTIVE,
+            color_activo=colors.ACCENT,
+            color_hover=colors.ACCENT,
         )
 
         # CANCION ANTERIOR
@@ -48,12 +48,6 @@ class PlayerHome(ft.Container):#barra de reproduccion completa:
         )
 
         # PLAY / PAUSE
-        # El círculo morado es el fondo de este BotonIcono (fondo=colors.ACCENT).
-        #   - Diámetro del círculo: boton_px=44
-        #   - Tamaño del icono:     icono_px=22
-        # El centrado del icono se hace en BotonIcono (modules/componets.py).
-        # Si quieres moverlo a mano, ajusta allí el alignment o añade un
-        # margin al _imagen de este botón.
         self.boton_play = BotonIcono(
             ICONOS["play"],
             "Reproducir / Pausar",
@@ -78,9 +72,11 @@ class PlayerHome(ft.Container):#barra de reproduccion completa:
             ICONOS["favorito"],
             "Favorito",
             on_favorito,
-            icono_activo=ICONOS["favorito_activo"],
-            color=colors.ICON_IDLE,
-            color_activo=colors.ACCENT_FAVORITE,
+            icono_activo=ICONOS["favorito"],
+            # Estado normal: lila claro. Cambia a colors.TEXT_LIGHT si lo quieres más claro.
+            color=colors.ICON_ACTIVE,
+            color_activo=colors.ACCENT,
+            color_hover=colors.ACCENT,
         )
 
         super().__init__(
@@ -100,9 +96,6 @@ class PlayerHome(ft.Container):#barra de reproduccion completa:
             # TAMAÑO DE LA BARRA COMPLETA (ancho y alto)
             width=ancho,
             height=alto,
-            # El botón de play mide 44 px. Para que el círculo entre y quede
-            # centrado: alto(53) - 2 * padding_vertical(4) = 45 px.
-            # Si cambias "alto" o "boton_px", ajusta este padding.
             padding=ft.Padding.symmetric(horizontal=14, vertical=4),
             bgcolor=colors.BG_PLAYER,
             border=ft.Border.all(1, colors.BORDER_PLAYER),

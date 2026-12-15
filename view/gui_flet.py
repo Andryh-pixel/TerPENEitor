@@ -6,6 +6,7 @@ from pathlib import Path
 import flet as ft
 
 import config.bot_config as config
+import modules.player as player
 from config.logger import set_gui_callback
 from modules.acrilico_win32 import (
     activar_acrilico,
@@ -15,7 +16,7 @@ from modules.bandeja import Bandeja
 from modules.componets import Encabezado, Taskbar, colors
 from view.config_view import config as config_view
 from view.ftp_view import ftp
-from view.home_view import home
+from view.home_view import detener_refresco, home
 
 #verifica si el archivo es exe o no, si es exe toma la ruta del exe, si no, toma la ruta del archivo actual
 if getattr(sys, "frozen", False):
@@ -117,6 +118,8 @@ async def app(page: ft.Page):
 
     def boton_off(e):
         escribir_log("TerPENEitor fulmino...")
+        # CAMBIO GUI: al apagar el bot se vacía la playlist del GUI.
+        player.limpiar_todo()
         config.detener_bot()
 
     def cambiar_vista(vista):
@@ -135,12 +138,18 @@ async def app(page: ft.Page):
     bandeja.iniciar()
 
     async def boton_ftp(e):
+        # CAMBIO GUI: al salir de Home se detiene su refresco automático.
+        detener_refresco()
         cambiar_vista(ftp())
 
     async def boton_home(e):
-        cambiar_vista(home())
+        # CAMBIO GUI: home() recibe page y ya invalida por sí mismo
+        # el bucle de refresco del Home anterior.
+        cambiar_vista(home(page))
 
     async def boton_config(e):
+        # CAMBIO GUI: al salir de Home se detiene su refresco automático.
+        detener_refresco()
         cambiar_vista(config_view())
 
     taskbar.boton_on.on_click = boton_on
@@ -156,7 +165,7 @@ async def app(page: ft.Page):
     
     contenido = ft.Container(
     expand=True,)
-    contenido.content = home()
+    contenido.content = home(page)
 
     ventana = ft.Container(
         content=ft.Column(

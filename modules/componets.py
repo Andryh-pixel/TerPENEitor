@@ -10,8 +10,10 @@ class colors:
     BG_TASKBAR = "#99351C4D"
     BG_HEADER = "#99321B50"
     BG_CONTENT = "#9921132F"
+    BG_ROW_SELECTED = "#654B806F"
 
     BORDER = "#CCCCCC"
+    DIVIDER = "#33FFFFFF"
     TEXT_LIGHT = "#F5EEFF"
 
     TEXT_BUTTON = "#78757B"
@@ -29,7 +31,7 @@ class colors:
 class btts (ft.Container):#clase que herada prpiedadees de container, 
                           #facilita la modificacion de los atributos
 
-    def __init__(self, icono, texto, on_click=None):
+    def __init__(self, icono, texto, on_click=None, color_hover=colors.WHITE):
 
         self.icono = icono
         self.texto = texto
@@ -52,11 +54,11 @@ class btts (ft.Container):#clase que herada prpiedadees de container,
                         src=self.icono,
                         width=22,
                         height=22,
-                        color=colors.WHITE,
+                        color=color_hover,
                     ),
                     ft.Text(
                         value=self.texto,
-                        color=colors.WHITE,
+                        color=color_hover,
                     ),
                 ],
                 spacing=12,
@@ -115,12 +117,13 @@ class BotonIcono(btts):#btts en modo solo-icono: oculta el texto,
         icono_activo=None,
         color=colors.ICON_IDLE,
         color_activo=None,
+        color_hover=colors.WHITE,
         fondo=None,
         icono_px=20,
         boton_px=38,
     ):
 
-        super().__init__(icono, "", on_click=self._al_clic)
+        super().__init__(icono, "", on_click=self._al_clic, color_hover=color_hover)
 
         self.icono = icono
         self.icono_activo = icono_activo
@@ -173,6 +176,25 @@ class BotonIcono(btts):#btts en modo solo-icono: oculta el texto,
 
         if self._callback:
             self._callback(e)
+
+    # -------- BLOQUE NUEVO: sincronizar el icono sin disparar el callback --------
+    def establecer_activo(self, activo):
+        """Cambia el estado visual del botón sin ejecutar su on_click."""
+        if not self.icono_activo or activo == self._activo:
+            return
+
+        self._activo = activo
+        icono = self.icono_activo if self._activo else self.icono
+
+        self._imagen.src = icono
+        self._capa_hover.content.controls[0].src = icono
+        self._imagen.color = self.color_activo if self._activo else self.color
+
+        try:
+            self.update()
+        except RuntimeError:
+            # La vista ya no está montada.
+            pass
 
 
 class Taskbar(ft.Container):

@@ -1,5 +1,6 @@
 import os
 import sys
+
 import yt_dlp
 
 from config.logger import registrar
@@ -97,6 +98,8 @@ def buscar_cancion(query):
         'video_id': entrada.get('id'),
         'titulo': entrada.get('title', 'Sin título'),
         'artista': entrada.get('uploader'),
+        # CAMBIO GUI: duración en segundos para mostrarla en la playlist.
+        'duracion': entrada.get('duration'),
     }
 
 def obtener_info_video(url):
@@ -106,6 +109,8 @@ def obtener_info_video(url):
         'video_id': info.get('id'),
         'titulo': info.get('title', 'Sin título'),
         'artista': info.get('uploader'),
+        # CAMBIO GUI: duración en segundos para mostrarla en la playlist.
+        'duracion': info.get('duration'),
     }
 
 def obtener_info_playlist(url):
@@ -120,6 +125,8 @@ def obtener_info_playlist(url):
                     'video_id': video['id'],
                     'titulo': video.get('title', 'Sin título'),
                     'artista': video.get('uploader'),
+                    # CAMBIO GUI: puede venir vacío con extracción plana.
+                    'duracion': video.get('duration'),
                 })
     return canciones
 
@@ -139,5 +146,11 @@ def obtener_playlist(url):
         for video in info['entries']:
             if video:
                 video_url = video.get('url') or f"https://www.youtube.com/watch?v={video['id']}"
-                canciones.append({'url': video_url, 'title': video.get('title', 'Sin título')})
+                canciones.append({
+                    'url': video_url,
+                    'title': video.get('title', 'Sin título'),
+                    # CAMBIO GUI: artista/canal y duración para la playlist.
+                    'artista': video.get('uploader') or video.get('channel'),
+                    'duracion': video.get('duration'),
+                })
     return canciones
